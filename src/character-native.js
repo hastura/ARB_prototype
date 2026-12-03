@@ -52,6 +52,7 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
   const section = document.querySelector('[data-character-native]');
   if (!section) return () => {};
   const stage = section.querySelector('[data-character-native-stage]');
+  const header = document.querySelector('.site-header');
   const chapters = [...section.querySelectorAll('[data-native-character]')];
   const ensemble = section.querySelector('[data-native-ensemble]');
   const duration = ensemble ? timing.total : bumiEnd;
@@ -61,12 +62,11 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
   const reduce = reduced || matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(hover: none) and (pointer: coarse)');
   let context, timeline, trigger, resizeTimer = 0, disposed = false;
-  let width = 0, height = 0, layout, viewportWidth = 0, orientation = '';
+  let width = 0, height = 0, headerInset = 0, layout, viewportWidth = 0, orientation = '';
   const orientationKey = () => screen.orientation?.type || String(window.orientation || '');
-  const headerHeight = () => Math.ceil(document.querySelector('.site-header')?.getBoundingClientRect().height || 0);
   const syncView = () => {
     const box = stage.getBoundingClientRect();
-    document.body.classList.toggle('native-character-in-view', !reduce.matches && section.classList.contains('is-native-scroll') && box.top <= headerHeight() + 4 && box.bottom > headerHeight() + 48);
+    document.body.classList.toggle('native-character-in-view', !reduce.matches && section.classList.contains('is-native-scroll') && box.top <= headerInset + 4 && box.bottom > headerInset + 48);
   };
   const update = () => {
     const progress = timeline.progress();
@@ -83,13 +83,18 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
     section.classList.remove('is-native-scroll');
     document.body.classList.remove('native-character-in-view');
     delete section.dataset.nativeProgress; delete section.dataset.nativeActive;
-    section.style.setProperty('--native-header', `${headerHeight()}px`);
+    // Reserve space only for headers that stay at the viewport edge during the pin.
+    const headerPosition = header && getComputedStyle(header).position;
+    headerInset = headerPosition === 'sticky' || headerPosition === 'fixed'
+      ? Math.ceil(header.getBoundingClientRect().height)
+      : 0;
+    section.style.setProperty('--native-header', `${headerInset}px`);
     viewportWidth = innerWidth; orientation = orientationKey();
     // Very short viewports use the readable natural layout rather than clipping text.
     if (reduce.matches || innerHeight < 360) return;
     section.classList.add('is-native-scroll');
     width = stage.clientWidth; height = stage.clientHeight;
-    const stableHeight = height + headerHeight();
+    const stableHeight = height + headerInset;
     const short = stableHeight <= 540 && innerWidth >= 600;
     const portrait = innerWidth <= 1000 && !short;
     const compact = stableHeight <= 740;
@@ -148,7 +153,7 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
       }
       timeline.to({}, { duration: .5 }, duration - .5);
       trigger = ScrollTrigger.create({
-        trigger: stage, start: () => `top top+=${headerHeight()}`,
+        trigger: stage, start: () => `top top+=${headerInset}`,
         // H traverses two panels over max(2200px, 3.2 viewport heights).
         // Give each native handoff that same distance, with additional room
         // for the separate pose pans and the reading holds between them.

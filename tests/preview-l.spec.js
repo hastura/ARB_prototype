@@ -180,3 +180,27 @@ test.describe('L Ebook shelf gestures', () => {
     await cdp.detach();
   });
 });
+
+for (const [width, height] of [[1900, 1060], [390, 844]]) {
+  test(`L pins the character stage flush to the viewport at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?embed=1#/home/L?lang=en');
+    const chapter = page.locator('[data-character-native]');
+    const stage = chapter.locator('[data-character-native-stage]');
+    await expect(chapter).toHaveClass(/is-native-scroll/);
+    const range = await stage.evaluate(el => {
+      const spacer = el.parentElement;
+      return { start: spacer.getBoundingClientRect().top + scrollY, travel: parseFloat(getComputedStyle(spacer).paddingBottom) };
+    });
+    const stops = JSON.parse(await chapter.getAttribute('data-native-stops'));
+    for (const character of ['aksa', 'rasa', 'bumi']) {
+      await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), range.start + range.travel * stops[character]);
+      await expect(chapter).toHaveAttribute('data-native-active', character);
+      await expect.poll(async () => {
+        const box = await stage.boundingBox();
+        return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - height));
+      }).toBeLessThan(2);
+      await expect(chapter.locator(`[data-native-character="${character}"] [data-native-copy]`)).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

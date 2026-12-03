@@ -79,7 +79,7 @@ async function pinRange(page) {
   return page.locator('[data-character-native-stage]').evaluate(stage => {
     const spacer = stage.parentElement;
     return {
-      start: spacer.getBoundingClientRect().top + scrollY - document.querySelector('.site-header').getBoundingClientRect().height,
+      start: spacer.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).getPropertyValue('--native-header')),
       travel: parseFloat(getComputedStyle(spacer).paddingBottom),
       pinned: spacer.classList.contains('pin-spacer'),
     };

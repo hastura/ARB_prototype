@@ -243,7 +243,8 @@ test('L floating navigation slides in from offscreen on every entrance', async (
       const direction = width < 768 ? -1 : 1;
       expect(frames.some(frame => frame.y * direction >= 30 && frame.opacity < .7)).toBe(true);
       expect(frames.some(frame => frame.y * direction > 2 && frame.y * direction < 28 && frame.opacity > .5)).toBe(true);
-      expect(frames.at(-1)).toEqual({ y: 0, opacity: 1 });
+      await expect(floating).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+      await expect(floating).toHaveCSS('opacity', '1');
 
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     }

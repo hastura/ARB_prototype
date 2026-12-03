@@ -8,6 +8,15 @@ for (const [width, height, language] of [[1440, 900, 'en'], [390, 844, 'id'], [3
     const band = page.locator('.client-dialog-band');
     const rows = band.locator('.client-panel');
     await expect(rows).toHaveCount(6);
+    const background = await rows.first().locator('.client-panel-track').evaluate(async track => {
+      const url = getComputedStyle(track).backgroundImage.slice(5, -2);
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return { url, width: image.naturalWidth };
+    });
+    expect(background.url).toMatch(/\/assets\/client-hero-ijk\/l-room-v02\.webp$/);
+    expect(background.width).toBe(1600);
     await band.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     const bandBounds = await band.boundingBox();
     expect(bandBounds.height).toBeLessThanOrEqual(height + 1);

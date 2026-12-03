@@ -88,8 +88,9 @@ export function clientHero(key, { locale }) {
 
 export function clientDialogue({ locale, variant }) {
   const inRoom = variant === 'L';
-  // Resolve the room plate through Vite's deployment base, including GitHub Pages.
-  const room = inRoom ? ` style="--dialog-room-image:url('${assetRoot}l-room-v02.webp')"` : '';
+  // Resolve against the page, since a CSS custom property may resolve relative to the bundled stylesheet.
+  const background = new URL(`${assetRoot}l-room-v02.webp`, document.baseURI);
+  const room = inRoom ? ` style="--dialog-room-image:url('${background.href}')"` : '';
   return `<section class="client-dialog-band${inRoom ? ' client-dialog-room' : ''}"${room} aria-label="${locale === 'id' ? 'Panel dialog' : 'Dialogue panels'}">${panels(locale, false, inRoom)}</section>`;
 }
 

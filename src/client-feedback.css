@@ -176,9 +176,9 @@ html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
 .floating-nav-menu { display: none; }
 @media (max-width: 767px) {
   .floating-nav:not([hidden]) {
-    right: auto;
-    left: max(12px, env(safe-area-inset-left));
-    bottom: max(12px, env(safe-area-inset-bottom));
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
   }
   .floating-nav-links { display: none; }
   .floating-nav-menu { display: grid; place-items: center; width: 46px; height: 46px; font-size: 19px; }

@@ -18,15 +18,18 @@ function headline(locale) {
   return `<div class="client-hero-title"><h1><span class="client-title-line"><span>${locale === 'id' ? 'Dunia' : 'The world of'}</span></span> <span class="client-title-line"><span>Aksa Rasa Bumi</span></span></h1><span class="client-title-rule" aria-hidden="true"></span></div>`;
 }
 
-function panels(locale, isHero) {
+const roomShots = ['aksa-down', 'rasa-listen', 'aksa', 'rasa', 'aksa-silence', 'bumi'];
+
+function panels(locale, isHero, inRoom = false) {
   return `<ol class="client-panels" data-client-panels="${isHero ? 'hero' : 'section'}" aria-label="${locale === 'id' ? 'Percakapan Aksa, Rasa, dan Bumi' : 'A conversation with Aksa, Rasa, and Bumi'}">
     ${dialogue.map(([speaker, en, id], index) => {
       const line = locale === 'id' ? id : en;
-      const image = `src="${assetRoot}panel-${index + 1}.webp" width="1464" height="518" alt="" decoding="async"${!isHero && index > 0 ? ' loading="lazy"' : ''}`;
+      const shot = inRoom ? `l-dialogue/${roomShots[index]}` : `panel-${index + 1}`;
+      const image = `src="${assetRoot}${shot}.webp" alt="" decoding="async"${!isHero && index > 0 ? ' loading="lazy"' : ''}`;
       return `<li class="client-panel">
         <div class="client-panel-visual">
           <div class="client-panel-shot"><div class="client-panel-track"><img ${image}${isHero && index === 0 ? ' fetchpriority="high"' : ''}></div></div>
-          ${line ? `<p><span class="sr-only">${speaker}: </span>${line}</p>` : `<span class="sr-only">${locale === 'id' ? 'Aksa terdiam.' : 'Aksa falls silent.'}</span>`}
+          ${line ? `<p><span class="${inRoom ? 'client-panel-speaker' : 'sr-only'}">${speaker}<span class="sr-only">: </span></span>${line}</p>` : `<span class="sr-only">${locale === 'id' ? 'Aksa terdiam.' : 'Aksa falls silent.'}</span>`}
         </div>
       </li>`;
     }).join('')}
@@ -47,7 +50,7 @@ function sceneLayers(key) {
       ${sceneImage('j-portrait-v02/j-foreground', 'client-j-foreground')}`;
   }
   if (key === 'L') {
-    return `<div class="client-l-environment">${sceneImage('j-layered-bg', 'client-l-background')}</div>
+    return `<div class="client-l-environment">${sceneImage('l-room-v02', 'client-l-background')}</div>
       ${sceneImage('j-layers/j-characters', 'client-l-characters')}
       ${sceneImage('j-layers/j-foreground', 'client-l-foreground')}`;
   }
@@ -60,7 +63,7 @@ export function clientHero(key, { locale }) {
   }
 
   const outdoors = key === 'K';
-  const poster = { J: 'j-portrait-v02-poster', K: 'k-layered-poster', L: 'j-layered-poster' }[key];
+  const poster = { J: 'j-portrait-v02-poster', K: 'k-layered-poster', L: 'l-room-poster-v02' }[key];
   const alt = locale === 'id'
     ? (outdoors ? 'Aksa, Rasa, dan Bumi berbincang di bawah pohon.' : 'Aksa, Rasa, dan Bumi tertawa bersama di meja.')
     : (outdoors ? 'Aksa, Rasa, and Bumi talking beneath a tree.' : 'Aksa, Rasa, and Bumi laughing together at the table.');
@@ -83,8 +86,11 @@ export function clientHero(key, { locale }) {
   </section>`;
 }
 
-export function clientDialogue({ locale }) {
-  return `<section class="client-dialog-band" aria-label="${locale === 'id' ? 'Panel dialog' : 'Dialogue panels'}">${panels(locale, false)}</section>`;
+export function clientDialogue({ locale, variant }) {
+  const inRoom = variant === 'L';
+  // Resolve the room plate through Vite's deployment base, including GitHub Pages.
+  const room = inRoom ? ` style="--dialog-room-image:url('${assetRoot}l-room-v02.webp')"` : '';
+  return `<section class="client-dialog-band${inRoom ? ' client-dialog-room' : ''}"${room} aria-label="${locale === 'id' ? 'Panel dialog' : 'Dialogue panels'}">${panels(locale, false, inRoom)}</section>`;
 }
 
 function revealTitle(timeline, title, at) {

@@ -10,10 +10,16 @@ export const sampleBooks = [
   { id: 'waktu-untuk-bernapas', title: 'Waktu untuk Bernapas', artwork: 'arches' },
 ];
 
-const routes = { reflection: '/renungan', ebook: '/ebook', 'ebook-detail': `/ebook/${featuredBookId}` };
-const originFor = (id, from) => from === 'ebook' || (from === 'ebook-detail' && id === featuredBookId) ? from : 'reflection';
+function originFor(id, from, variant) {
+  if (from === 'ebook') return from;
+  if (from === 'ebook-detail' && (id === featuredBookId || variant === 'L')) return from;
+  return 'reflection';
+}
 const titleId = (id, from) => `title-${from}-${id}`;
-const backHref = (id, variant, from) => `#${localizedPath(`${routes[from]}?section=${titleId(id, from)}`, variant)}`;
+function backHref(id, variant, from) {
+  const routes = { reflection: '/renungan', ebook: '/ebook', 'ebook-detail': `/ebook/${id}` };
+  return `#${localizedPath(`${routes[from]}?section=${titleId(id, from)}`, variant)}`;
+}
 const arrow = '<span aria-hidden="true">↗</span>';
 const samplesById = new Map(sampleBooks.map(book => [book.id, book]));
 const reflectionTitleIds = [featuredBookId, ...samplesById.keys()];
@@ -121,7 +127,7 @@ export function bookReflectionSection(variant) {
 }
 
 export function reflectionForm(book, variant, from) {
-  const origin = originFor(book.id, from);
+  const origin = originFor(book.id, from, variant);
   return `<section class="shell section reflection-editor">
     <header class="reflection-editor-heading">
       <a class="reflection-back" href="${backHref(book.id, variant, origin)}"><span aria-hidden="true">←</span> ${t(origin === 'reflection' ? 'Kembali ke Renungan' : 'Kembali ke Ebook')}</a>

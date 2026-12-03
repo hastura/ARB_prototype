@@ -119,7 +119,7 @@ test.describe('client feedback is applied to the existing prototype', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./#/ebook?v=L&lang=id');
-    await expect(page.locator('.client-book h3')).toHaveText([
+    await expect(page.locator('[data-preview-l-books] .shelf-cover strong')).toHaveText([
       'Ruang Sunyi', 'Jalan Pulang', 'Pelan-Pelan Tumbuh', 'Di Antara Musim', 'Waktu untuk Bernapas',
     ]);
     await page.getByRole('button', { name: 'Buka menu', exact: true }).click();

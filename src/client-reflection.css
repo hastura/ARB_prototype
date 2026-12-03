@@ -256,3 +256,11 @@
   .reflection-entry,
   .reflection-load-more { transition: none; }
 }
+
+body[data-variant="L"] .featured-ebook-actions--catalog {
+  width: min(100%, 27rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body[data-variant="L"] .featured-ebook-actions--catalog > [data-state="purchase"] { grid-column: 1 / -1; }
+body[data-variant="L"] .featured-ebook-actions--catalog > .reflection-entry { grid-column: auto; }
+.sample-detail-cover { width: min(65%, 290px); justify-self: center; }

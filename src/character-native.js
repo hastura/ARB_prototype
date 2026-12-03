@@ -1,7 +1,6 @@
 const keys = ['aksa', 'rasa', 'bumi'];
 const timing = { total: 19.9, chapters: [0, 4.5, 10.7], ensemble: 16.9, slide: 2.5, pan: 2.4, copy: .65, exitFade: .35 };
-const stops = { aksa: 3.9 / timing.total, rasa: 10.3 / timing.total, bumi: 16.5 / timing.total, ensemble: 19.7 / timing.total };
-const motionProbes = { pan: 1.75 / timing.total, transition: 5.75 / timing.total };
+const bumiEnd = 17.9;
 const dimensions = {
   aksa: [[279, 869], [292, 870], [182, 869], [455, 869]],
   rasa: [[244, 863], [234, 863], [184, 863], [235, 863]],
@@ -16,7 +15,7 @@ const updatedPoseRevisions = { rasa: '-v03', bumi: '-v03' };
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 
 /** Rebuild the supplied film's pose rail as responsive, localized DOM layers. */
-export function renderCharacterNative({ language, c, intro, updatedPoses = false }) {
+export function renderCharacterNative({ language, c, intro, updatedPoses = false, showEnsemble = true }) {
   const content = key => escapeHTML(c(key));
   const pick = (id, en) => language === 'id' ? id : en;
   const poseDirectory = updatedPoses ? 'client-hero-ijk/poses' : 'character-native-v01';
@@ -31,6 +30,10 @@ export function renderCharacterNative({ language, c, intro, updatedPoses = false
     const [width, height] = poseDimensions[key][pose];
     return `<div class="native-figure" data-native-figure="${pose}" data-native-ratio="${width / height}">${poseImage(key, pose)}</div>`;
   };
+  const duration = showEnsemble ? timing.total : bumiEnd;
+  const stops = { aksa: 3.9 / duration, rasa: 10.3 / duration, bumi: 16.5 / duration };
+  if (showEnsemble) stops.ensemble = 19.7 / duration;
+  const motionProbes = { pan: 1.75 / duration, transition: 5.75 / duration };
   const caption = intro === undefined ? content('characters.caption') : escapeHTML(intro);
   return `<section class="character-native" id="karakter" data-character-native data-native-stops='${JSON.stringify(stops)}' data-native-motion-probes='${JSON.stringify(motionProbes)}' aria-labelledby="native-character-title">
     <div class="native-heading">${intro === undefined ? `<span class="eyebrow">${pick('TIGA PERSPEKTIF', 'THREE PERSPECTIVES')}</span>` : ''}<h2 id="native-character-title">${content('characters.title')}</h2><p>${caption}</p></div>
@@ -39,7 +42,7 @@ export function renderCharacterNative({ language, c, intro, updatedPoses = false
         <div class="native-art" aria-hidden="true">${figure(key, 0)}${figure(key, 3)}${figure(key, 1)}<div class="native-name">${content(`character.${key}.name`)}</div>${figure(key, 2)}</div>
         <div class="native-copy" data-native-copy><div class="native-identity"><span aria-hidden="true">0${index + 1} /</span><h3 id="native-${key}-title">${content(`character.${key}.name`)}</h3></div><h4>${content(`detail.highlight.${key}`).split('\n')[0]}</h4><p>${content(`character.${key}.body`)}</p></div>
       </article>`).join('')}</div>
-      <div class="native-ensemble" data-native-ensemble aria-hidden="true"><p class="native-ensemble-heading">${content('characters.title')}</p>${keys.map((key, index) => `<div class="native-ensemble-person" style="--person-index:${index}">${poseImage(key, 1)}<span>${content(`character.${key}.name`)}</span></div>`).join('')}<p class="native-ensemble-caption">${content('characters.caption')}</p></div>
+      ${showEnsemble ? `<div class="native-ensemble" data-native-ensemble aria-hidden="true"><p class="native-ensemble-heading">${content('characters.title')}</p>${keys.map((key, index) => `<div class="native-ensemble-person" style="--person-index:${index}">${poseImage(key, 1)}<span>${content(`character.${key}.name`)}</span></div>`).join('')}<p class="native-ensemble-caption">${content('characters.caption')}</p></div>` : ''}
       <div class="native-chapters" aria-hidden="true"><div class="native-chapter-strip">${keys.map((key, i) => `<span data-native-label="${key}"><small>0${i + 1}</small>${content(`character.${key}.name`)}</span>`).join('')}<i data-native-meter></i></div><span class="native-scroll-label">${pick('Gulir untuk menjelajahi', 'Scroll to explore')} ↓</span></div>
     </div>
   </section>`;
@@ -51,6 +54,7 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
   const stage = section.querySelector('[data-character-native-stage]');
   const chapters = [...section.querySelectorAll('[data-native-character]')];
   const ensemble = section.querySelector('[data-native-ensemble]');
+  const duration = ensemble ? timing.total : bumiEnd;
   const labels = [...section.querySelectorAll('[data-native-label]')];
   const meter = section.querySelector('[data-native-meter]');
   const setMeter = gsap.quickSetter(meter, 'scaleX');
@@ -66,8 +70,8 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
   };
   const update = () => {
     const progress = timeline.progress();
-    const time = progress * timing.total;
-    const key = time < timing.chapters[1] ? 'aksa' : time < timing.chapters[2] ? 'rasa' : time < timing.ensemble ? 'bumi' : 'ensemble';
+    const time = progress * duration;
+    const key = time < timing.chapters[1] ? 'aksa' : time < timing.chapters[2] ? 'rasa' : ensemble && time >= timing.ensemble ? 'ensemble' : 'bumi';
     section.dataset.nativeProgress = progress.toFixed(5);
     section.dataset.nativeActive = key;
     labels.forEach(label => label.classList.toggle('is-current', key === 'ensemble' || label.dataset.nativeLabel === key));
@@ -102,7 +106,7 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
     };
     context = gsap.context(() => {
       gsap.set(chapters, { xPercent: 100, autoAlpha: 1 }); gsap.set(chapters[0], { xPercent: 0 });
-      gsap.set(ensemble, { xPercent: 100 });
+      if (ensemble) gsap.set(ensemble, { xPercent: 100 });
       timeline = gsap.timeline({ onUpdate: update });
       const exitChapter = (chapter, start) => {
         timeline.to(chapter, { xPercent: -100, duration: timing.slide, ease: 'none' }, start);
@@ -137,16 +141,18 @@ export function mountCharacterNative({ gsap, ScrollTrigger, reduced, signal }) {
           timeline.to(chapter, { xPercent: 0, duration: timing.slide, ease: 'none' }, start);
         }
       });
-      exitChapter(chapters[2], timing.ensemble);
-      timeline.to(ensemble, { xPercent: 0, duration: timing.slide, ease: 'none' }, timing.ensemble);
-      timeline.fromTo(ensemble.querySelectorAll('.native-ensemble-person'), { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .1, ease: 'power1.out' }, 18.1);
-      timeline.to({}, { duration: .5 }, timing.total - .5); // A settled ensemble hold at the end.
+      if (ensemble) {
+        exitChapter(chapters[2], timing.ensemble);
+        timeline.to(ensemble, { xPercent: 0, duration: timing.slide, ease: 'none' }, timing.ensemble);
+        timeline.fromTo(ensemble.querySelectorAll('.native-ensemble-person'), { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .1, ease: 'power1.out' }, 18.1);
+      }
+      timeline.to({}, { duration: .5 }, duration - .5);
       trigger = ScrollTrigger.create({
         trigger: stage, start: () => `top top+=${headerHeight()}`,
         // H traverses two panels over max(2200px, 3.2 viewport heights).
         // Give each native handoff that same distance, with additional room
         // for the separate pose pans and the reading holds between them.
-        end: () => `+=${Math.round(Math.max(2200, stableHeight * 3.2) * timing.total / (2 * timing.slide))}`,
+        end: () => `+=${Math.round(Math.max(2200, stableHeight * 3.2) * duration / (2 * timing.slide))}`,
         animation: timeline, scrub: .65, pin: stage, pinSpacing: true, anticipatePin: 1,
         onUpdate: syncView, onRefresh: syncView,
       });

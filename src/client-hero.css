@@ -308,15 +308,91 @@
 }
 
 .client-scene-hero[data-client-hero='L'] .client-hero-title {
-  max-width: 31vw;
+  max-width: 25vw;
   margin-block: 0;
-  color: #433227;
-  text-shadow: none;
+  margin-inline: 5%;
+  color: #fff8e6;
+  text-shadow: 0 1px 4px #342a1d;
 }
 
 .client-scene-hero[data-client-hero='L'] h1 {
-  font-size: clamp(22px, 2.9vw, 64px);
+  font-size: clamp(22px, 4vw, 70px);
   text-wrap: balance;
+}
+
+.client-scene-hero[data-client-hero='L'] .client-scene::after { content: none; }
+
+/* The overlay belongs to the hero. Let it scroll away so all six dialogue rows are exposed. */
+html:has(.client-dialog-room) { scroll-padding-top: 0; }
+.client-landing:has(.client-dialog-room) .site-header { position: relative; }
+.client-landing:has(.client-dialog-room) .site-header :is(.brand, nav) {
+  color: #fff8e6;
+  text-shadow: 0 1px 3px #281c12, 0 0 5px #281c12;
+}
+.client-landing:has(.client-dialog-room) .menu-toggle span { background: #fff8e6; }
+
+.client-l-environment::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#211c1838, transparent 24.45%);
+  pointer-events: none;
+}
+
+.client-scene-hero[data-client-hero='L'] .client-l-video {
+  mask-image: linear-gradient(90deg, transparent 78%, black 79.25%);
+}
+
+.client-dialog-room .client-panels {
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  background: #e9dfcd;
+}
+
+.client-dialog-room .client-panels .client-panel { min-height: 0; height: auto; }
+.client-dialog-room .client-panel-track {
+  background: #977454 var(--dialog-room-image) center 53% / cover no-repeat;
+}
+
+.client-dialog-room .client-panel-track img {
+  inset: 0 auto auto 0;
+  width: 50%;
+  height: 175%;
+  object-fit: contain;
+  object-position: center top;
+  transform-origin: center 20%;
+}
+
+.client-dialog-room .client-panel:nth-child(even) img { left: 50%; }
+
+/* Frame the speaker's face when all six strips line up, preserving the original scroll travel. */
+.client-dialog-room .has-panel-parallax img { top: var(--shot-top); height: 98%; }
+.client-dialog-room .client-panel:nth-child(1) { --shot-top: 6%; }
+.client-dialog-room .client-panel:nth-child(2) { --shot-top: 4%; }
+.client-dialog-room .client-panel:nth-child(3) { --shot-top: 11%; }
+.client-dialog-room .client-panel:nth-child(4) { --shot-top: 21%; }
+.client-dialog-room .client-panel:nth-child(5) { --shot-top: 38%; }
+.client-dialog-room .client-panel:nth-child(6) { --shot-top: 45%; }
+
+.client-dialog-room .client-panel-visual::after {
+  background: linear-gradient(90deg, transparent 32%, #271a0e99 67%);
+}
+.client-dialog-room .client-panel:nth-child(even) .client-panel-visual::after {
+  background: linear-gradient(90deg, #271a0ec9 18%, transparent 68%);
+}
+.client-dialog-room .client-panel:nth-child(even) p { margin-left: 5%; }
+.client-dialog-room .client-panel-visual p {
+  font: 400 clamp(14px, 1.6vw, 26px) / 1.2 Georgia, serif;
+}
+.client-dialog-room .client-panel-speaker {
+  display: block;
+  margin-bottom: .3em;
+  font: 600 clamp(9px, .76vw, 13px) / 1.15 var(--sans);
+  color: #ffefd7;
+  text-transform: uppercase;
+  letter-spacing: .14em;
 }
 
 .client-scene-pause {
@@ -435,4 +511,34 @@
 @media (prefers-reduced-motion: reduce) {
   .client-scene-pause,
   .client-scene-layers { display: none; }
+}
+
+@media (max-width: 650px) {
+  .client-scene-hero[data-client-hero='L'] .client-scene-stage { display: grid; padding-top: 0; }
+  .client-scene-hero[data-client-hero='L'] .client-scene {
+    grid-area: 1 / 1;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    background: #58402a;
+  }
+  .client-scene-hero[data-client-hero='L'] .client-scene-reel { top: 0; height: 100%; }
+  .client-scene-hero[data-client-hero='L'] .client-hero-title {
+    grid-area: 1 / 1;
+    align-self: center;
+    margin: 20px 0 0 4%;
+    padding: 0;
+    max-width: 27%;
+  }
+  .client-scene-hero[data-client-hero='L'] h1 { font-size: clamp(17px, 4.5vw, 26px); }
+  .client-scene-hero[data-client-hero='L'] .client-title-rule { margin-top: 9px; width: 28px; }
+  .client-dialog-room .client-panel-track img { width: 64%; left: -8%; }
+  .client-dialog-room .client-panel:nth-child(even) img { left: 44%; }
+  .client-dialog-room .client-panel p { max-width: 50%; font: 400 clamp(13px, 3.65vw, 18px) / 1.18 Georgia, serif; }
+  .client-dialog-room .client-panel:nth-child(odd) p { margin-left: 49%; max-width: 48%; }
+  .client-dialog-room .client-panel:nth-child(even) p { margin-left: 3%; }
+}
+@media (max-height: 460px) {
+  .client-dialog-room .client-panel p { font-size: clamp(11px, 2.8dvh, 13px); line-height: 1.12; }
+  .client-dialog-room .client-panel-speaker { margin-bottom: 1px; font-size: 8px; }
 }

@@ -67,7 +67,7 @@ test('I through L use updated assets in the original layered character introduct
     const first = section.locator('[data-native-character="aksa"]');
     await expect(first.locator('.native-name')).toBeVisible();
     await expect(first.locator('[data-native-figure="0"]')).toBeInViewport();
-    const stops = await stopsFor(page);
+    const stops = await stopsFor(page, alternative !== 'L');
     await scrollToProgress(page, stage, stops.rasa);
     await readableDetail(page, 'rasa');
     await noOverflow(page);
@@ -86,11 +86,11 @@ async function pinRange(page) {
   });
 }
 
-async function stopsFor(page) {
+async function stopsFor(page, hasEnsemble = true) {
   const stops = JSON.parse(await page.locator('[data-character-native]').getAttribute('data-native-stops'));
-  expect(Object.keys(stops)).toEqual(['aksa', 'rasa', 'bumi', 'ensemble']);
+  expect(Object.keys(stops)).toEqual(hasEnsemble ? ['aksa', 'rasa', 'bumi', 'ensemble'] : ['aksa', 'rasa', 'bumi']);
   expect(stops.aksa).toBeGreaterThan(0);
-  expect(stops.ensemble).toBeLessThanOrEqual(1);
+  expect(hasEnsemble ? stops.ensemble : stops.bumi).toBeLessThanOrEqual(1);
   expect(stops.aksa).toBeLessThan(stops.rasa);
   expect(stops.rasa).toBeLessThan(stops.bumi);
   return stops;

@@ -131,8 +131,8 @@ test('L plays the room environment loop and moves registered artwork inside a st
   const time = () => video.evaluate(element => element.currentTime);
 
   await expect(hero).toHaveClass(/is-vertical/);
-  await expect(poster).toHaveAttribute('src', /j-layered-poster\.webp$/);
-  await expect(stage.locator('.client-l-background')).toHaveAttribute('src', /j-layered-bg\.webp$/);
+  await expect(poster).toHaveAttribute('src', /l-room-poster-v02\.webp$/);
+  await expect(stage.locator('.client-l-background')).toHaveAttribute('src', /l-room-v02\.webp$/);
   await expect(characters).toHaveAttribute('src', /j-characters\.webp$/);
   await expect(foreground).toHaveAttribute('src', /j-foreground\.webp$/);
   await expect(video).toHaveAttribute('src', /j-layered-loop\.webm$/);

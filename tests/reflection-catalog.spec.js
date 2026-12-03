@@ -73,7 +73,7 @@ for (const { variants, width, height, language, listLabel } of [
       await grid.click();
 
       await page.goto(`./?embed=1#/ebook?v=${variant}&lang=${language}`);
-      const actions = page.locator('.featured-ebook-actions');
+      const actions = page.locator('.catalog-feature .featured-ebook-actions');
       const purchase = actions.getByRole('button', { name: copy.purchase, exact: true });
       const discover = actions.getByRole('link', { name: copy.discover, exact: true });
       const reflection = actions.getByRole('link', { name: copy.reflection, exact: true });
@@ -84,11 +84,20 @@ for (const { variants, width, height, language, listLabel } of [
       const purchaseBox = await purchase.boundingBox();
       const discoverBox = await discover.boundingBox();
       const reflectionBox = await reflection.boundingBox();
-      expect(purchaseBox.x + purchaseBox.width).toBeLessThan(discoverBox.x);
-      expect(purchaseBox.y).toBeCloseTo(discoverBox.y, 0);
-      expect(reflectionBox.y).toBeGreaterThan(purchaseBox.y + purchaseBox.height);
-      expect(reflectionBox.x).toBeCloseTo(purchaseBox.x, 0);
-      expect(reflectionBox.x + reflectionBox.width).toBeCloseTo(discoverBox.x + discoverBox.width, 0);
+      if (variant === 'L') {
+        expect(discoverBox.y).toBeGreaterThan(purchaseBox.y + purchaseBox.height);
+        expect(discoverBox.x).toBeCloseTo(purchaseBox.x, 0);
+        expect(discoverBox.y).toBeCloseTo(reflectionBox.y, 0);
+        expect(discoverBox.x + discoverBox.width).toBeLessThan(reflectionBox.x);
+        expect(Math.abs(discoverBox.width - reflectionBox.width)).toBeLessThan(1);
+        expect(reflectionBox.x + reflectionBox.width).toBeCloseTo(purchaseBox.x + purchaseBox.width, 0);
+      } else {
+        expect(purchaseBox.x + purchaseBox.width).toBeLessThan(discoverBox.x);
+        expect(purchaseBox.y).toBeCloseTo(discoverBox.y, 0);
+        expect(reflectionBox.y).toBeGreaterThan(purchaseBox.y + purchaseBox.height);
+        expect(reflectionBox.x).toBeCloseTo(purchaseBox.x, 0);
+        expect(reflectionBox.x + reflectionBox.width).toBeCloseTo(discoverBox.x + discoverBox.width, 0);
+      }
       await expectPurchaseStatus(page, purchase, copy.statusTitle, copy.statusBody);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 

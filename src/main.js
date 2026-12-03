@@ -7,6 +7,7 @@ import { mountCharacterCinema } from './character-cinema';
 import { renderCharacterNative, mountCharacterNative } from './character-native';
 import { clientHero, clientDialogue, bindClientHero } from './client-hero.js';
 import { featuredBookId, sampleBooks, reflectionBook, reflectionLink, reflectionIndex, bookReflectionSection, reflectionForm, mountReflection } from './client-reflection';
+import { previewLBooks, mountPreviewLBooks } from './preview-l-books';
 import { revealElements } from './reveal';
 import './mini-preview.css';
 import './style.css';
@@ -65,6 +66,28 @@ function navigation() {
 function header() {
   return `<header class="site-header"><div class="shell header-inner">${brand()}<nav aria-label="${t('Navigasi utama')}">${navLinks()}</nav><div class="header-tools">${languageSwitch()}<button class="menu-toggle icon-button" aria-label="${c('nav.open')}" aria-haspopup="dialog"><span></span><span></span></button></div></div><div class="scroll-meter" aria-hidden="true"></div></header>`;
 }
+function floatingNavigation() {
+  if (variant !== 'L') return '';
+  return `<nav class="floating-nav" data-floating-nav aria-label="${t('Navigasi ringkas')}" hidden>
+    <div class="floating-nav-links"><a href="${href(homePath())}"${activeRoute === homePath() || activeRoute === '/' ? ' aria-current="page"' : ''}>${c('nav.home')}</a>${navLinks()}</div>
+    <button type="button" class="floating-nav-menu" aria-label="${c('nav.open')}" aria-haspopup="dialog" data-floating-menu><span aria-hidden="true">☰</span></button>
+  </nav>`;
+}
+function mountFloatingNavigation(signal) {
+  const floating = app.querySelector('[data-floating-nav]');
+  if (!floating) return;
+  const header = app.querySelector('.site-header');
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting && entry.boundingClientRect.bottom <= 0) floating.hidden = false;
+    else if (!floating.contains(document.activeElement)) floating.hidden = true;
+  });
+  observer.observe(header);
+  floating.addEventListener('focusout', event => {
+    if (!floating.contains(event.relatedTarget) && header.getBoundingClientRect().bottom > 0) floating.hidden = true;
+  }, { signal });
+  floating.querySelector('[data-floating-menu]').addEventListener('click', menu, { signal });
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+}
 function footer() {
   return `<footer class="site-footer"><div class="shell footer-grid"><div>${brand()}</div><div><span class="eyebrow">${t('JELAJAHI')}</span>${navigation().map(([path, label]) => link(path, label, 'footer-link')).join('')}</div><div><span class="eyebrow">${t('INFORMASI')}</span>${[['instagram','Instagram'],['youtube','YouTube'],['spotify','Spotify'],['tiktok','TikTok']].map(([key,label])=>`<button class="footer-link social-link" data-social="${key}" aria-haspopup="dialog">${label}${arrow}</button>`).join('')}</div></div><div class="shell footer-bottom"><span>AKSA · RASA · BUMI</span>${link('/preview', 'Lihat semua alternatif', 'footer-review-link')}<button class="text-button" data-top>${t('Kembali ke atas ↑')}</button></div></footer>`;
 }
@@ -111,7 +134,7 @@ function home() {
   if (isClientVariant(variant)) {
     const locale = language;
     const intro = c('intro.body');
-    return `${clientHero(variant, { locale })}${variant === 'I' ? '' : clientDialogue({ locale })}${renderCharacterNative({ language, c, intro, updatedPoses: true })}${storyBand()}${closingQuestion()}`;
+    return `${clientHero(variant, { locale })}${variant === 'I' ? '' : clientDialogue({ locale, variant })}${renderCharacterNative({ language, c, intro, updatedPoses: true, showEnsemble: variant !== 'L' })}${storyBand()}${closingQuestion()}`;
   }
   return `${hero()}<section class="shell intro section" id="pengantar"><div class="intro-grid" data-reveal><h2>${text('intro.title')}</h2><p>${text('intro.body')}</p></div></section>${characterSection()}${storyBand()}<section class="shell section reflection-feature"><div class="section-heading" data-reveal><span class="eyebrow">${t('RUANG UNTUK BERHENTI SEJENAK')}</span><h2>${text('home.reflections.title')}</h2></div>${mediaCard('reflections')}</section>${closingQuestion()}`;
 }
@@ -128,12 +151,13 @@ function helpBand() {
 function catalogCollection() {
   const title = `<h2 id="catalog-collection-title">${text('catalog.collection.title')}</h2>`;
   if (!isClientVariant(variant)) return `${title}<p class="empty-line">${text('catalog.collection.empty')}</p>`;
+  if (variant === 'L') return previewLBooks();
   return `${title}<p class="client-book-note">${t('Judul dan sampul contoh untuk preview katalog.')}</p><div class="client-book-grid">${sampleBooks.map(({ id, artwork }) => {
     const book = reflectionBook(id);
     return `<article class="client-book" data-reveal><div class="client-book-cover" aria-hidden="true"><strong>${esc(book.title)}</strong><span class="client-book-mark client-book-mark--${artwork}"></span></div><h3 id="title-ebook-${id}" data-reflection-title tabindex="-1">${esc(book.title)}</h3>${reflectionLink(book, variant, 'ebook')}</article>`;
   }).join('')}</div>`;
 }
-function featuredEbookActions(origin) {
+function featuredEbookActions(origin, bookId = featuredBookId) {
   const catalogPage = origin === 'ebook';
   if (!isClientVariant(variant)) {
     if (catalogPage) return link('/ebook/the-art-of-reflecting', c('story.cta'));
@@ -141,9 +165,9 @@ function featuredEbookActions(origin) {
   }
 
   return `<div class="featured-ebook-actions${catalogPage ? ' featured-ebook-actions--catalog' : ''}">
-    <button type="button" class="button" data-state="purchase" aria-haspopup="dialog">${t('Beli')}${arrow}</button>
+    <button type="button" class="button" data-state="purchase" data-book-id="${bookId}" aria-haspopup="dialog">${t('Beli')}${arrow}</button>
     ${catalogPage ? link('/ebook/the-art-of-reflecting', c('story.cta'), 'button secondary') : ''}
-    ${reflectionLink(reflectionBook(featuredBookId), variant, origin)}
+    ${reflectionLink(reflectionBook(bookId), variant, origin)}
   </div>`;
 }
 function featuredTitleAnchor(origin) {
@@ -151,6 +175,15 @@ function featuredTitleAnchor(origin) {
 }
 function catalog() {
   return `${pageHead(text('catalog.title'), text('catalog.body'))}<section class="shell section catalog-feature" data-reveal>${book()}<div class="catalog-copy"><span class="eyebrow">${text('catalog.featured')}</span><h2 ${featuredTitleAnchor('ebook')}>The Art of <br><i>Reflecting</i></h2><p>${text('story.summary')}</p><div class="pending-tag"><span aria-hidden="true">◌</span> ${text('story.availability')}</div>${featuredEbookActions('ebook')}<small>${t("Judul kisah; identitas produk ebook masih menunggu konfirmasi.")}</small></div></section><section class="shell section catalog-collection" aria-labelledby="catalog-collection-title">${catalogCollection()}</section><section class="shell section">${helpBand()}</section>`;
+}
+function sampleDetail(sample) {
+  const title = esc(t(sample.title));
+  return `<div class="shell breadcrumb">${link(`/ebook?section=title-ebook-${sample.id}`, '← Kembali ke Ebook', 'back-link')}<span>${title}</span></div>
+    <section class="shell section catalog-feature detail-feature">
+      <div class="client-book-cover sample-detail-cover" aria-hidden="true"><strong>${title}</strong><span class="client-book-mark client-book-mark--${sample.artwork}"></span></div>
+      <div class="catalog-copy"><span class="eyebrow">${t('Preview katalog')}</span><h1 id="title-ebook-detail-${sample.id}" data-reflection-title tabindex="-1">${title}</h1>
+      <p>${t('Judul dan sampul contoh untuk preview katalog.')}</p><div class="pending-tag">${text('story.availability')}</div>
+      ${featuredEbookActions('ebook-detail', sample.id)}</div></section>`;
 }
 function faq(key) {
   return `<details class="faq"><summary>${text(`faq.${key}.title`)}<span aria-hidden="true">+</span></summary><div class="faq-answer"><p>${text(`faq.${key}.body`)}</p></div></details>`;
@@ -226,7 +259,7 @@ function menu() {
 function reviewDialog() {
   dialog(`<div class="modal-head"><span class="eyebrow">${t("RUANG REVIEW")}</span><button class="icon-button" data-close aria-label="${t("Tutup review")}">✕</button></div><h2>${t("Temukan arah")}<br>${t("yang terasa dekat.")}</h2><div class="review-options">${reviewEntries().map(([k,n])=>`<a href="${href(`/home/${k}`)}" class="${variant===k?'selected':''}"><span>${k}</span><div><strong>${t(n)}</strong><small>${t(descriptions[k])}</small></div>${arrow}</a>`).join('')}</div>${link('/preview','Bandingkan desktop & mobile','button')}<small>${t("Draft visual dan copy belum menjadi approval final.")}</small>`, 'review-modal', 'Pilihan alternatif preview');
 }
-function pendingDialog(type) {
+function pendingDialog(type, bookId) {
   const states = {
     purchase: [c('purchase.pending.title'), c('purchase.pending.body'), 'Journey yang direncanakan', 'Detail kisah → checkout eksternal resmi → akses dari penyedia. Prototype berhenti di sini karena SKU, harga, format, dan tujuan checkout belum dikonfirmasi.'],
     excerpt: [c('excerpt.empty.title'), c('excerpt.empty.body'), 'Menunggu naskah yang disetujui', 'Tidak ada potongan novel yang ditambahkan sebagai pengganti.'],
@@ -237,7 +270,8 @@ function pendingDialog(type) {
   const details = type === 'purchase' && isClientVariant(variant)
     ? ''
     : `<div class="pending-box"><strong>${esc(t(sub))}</strong><p>${esc(t(note))}</p></div>`;
-  dialog(`<div class="modal-head"><span class="eyebrow">${t("STATUS MATERI / PREVIEW")}</span><button class="icon-button" data-close aria-label="${t("Tutup informasi")}">✕</button></div><div class="pending-orbit" aria-hidden="true">◌</div><h2>${esc(title)}</h2><p>${esc(body)}</p>${details}<button class="button" data-close>${t("Kembali menjelajah")} ${arrow}</button>`, 'pending-modal', title);
+  const book = type === 'purchase' && variant === 'L' && reflectionBook(bookId);
+  dialog(`<div class="modal-head"><span class="eyebrow">${book ? esc(book.title) : t("STATUS MATERI / PREVIEW")}</span><button class="icon-button" data-close aria-label="${t("Tutup informasi")}">✕</button></div><div class="pending-orbit" aria-hidden="true">◌</div><h2>${esc(title)}</h2><p>${esc(body)}</p>${details}<button class="button" data-close>${t("Kembali menjelajah")} ${arrow}</button>`, 'pending-modal', title);
 }
 function socialDialog(key) {
   const channel = { instagram: 'Instagram', youtube: 'YouTube', spotify: 'Spotify', tiktok: 'TikTok' }[key];
@@ -298,10 +332,15 @@ function setupEvents(savedSandbox) {
   routeController = new AbortController();
   const { signal } = routeController;
   mountReflection(signal);
+  mountFloatingNavigation(signal);
+  if (variant === 'L') mountPreviewLBooks(app, signal);
   document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click', () => changeLanguage(button.dataset.language), { signal }));
   document.querySelector('.menu-toggle')?.addEventListener('click', menu, { signal });
   document.querySelector('[data-review]')?.addEventListener('click', reviewDialog, { signal });
-  document.querySelectorAll('[data-state]').forEach(button => button.addEventListener('click', () => pendingDialog(button.dataset.state), { signal }));
+  app.addEventListener('click', event => {
+    const button = event.target.closest('[data-state]');
+    if (button) pendingDialog(button.dataset.state, button.dataset.bookId);
+  }, { signal });
   document.querySelectorAll('[data-social]').forEach(button => button.addEventListener('click', () => socialDialog(button.dataset.social), { signal }));
   document.querySelector('[data-top]')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' }), { signal });
   document.querySelectorAll('[data-book-stage]').forEach(stage => {
@@ -414,10 +453,12 @@ async function render(initial = false, options = {}) {
   activeRoute = path;
   const client = isClientVariant(variant);
   const reflection = client && path.startsWith('/renungan/') && reflectionBook(path.slice('/renungan/'.length));
+  const sample = variant === 'L' && path.startsWith('/ebook/') && sampleBooks.find(book => path === `/ebook/${book.id}`);
   let content, title;
   if (match || path === '/') { content=home(); title=`${variant} · ${t(names[variant])}`; }
   else if (path === '/ebook') {content=catalog();title='Ebook';}
   else if (path === '/ebook/the-art-of-reflecting') {content=detail();title='The Art of Reflecting';}
+  else if (sample) {content=sampleDetail(sample);title=t(sample.title);}
   else if (path === '/renungan') {
     const retainedTitles = options.preserveScroll === undefined ? 0 : document.getElementById('reflection-titles')?.children.length;
     content = client ? pageHead(text('reflections.title'), text('reflections.body'), 'RUANG UNTUK MEMPERHATIKAN') + reflectionIndex(variant, section, retainedTitles) : mediaPage('reflections');
@@ -437,7 +478,7 @@ async function render(initial = false, options = {}) {
   document.body.classList.toggle('client-landing', isClientVariant(variant) && Boolean(match || path === '/'));
   document.body.classList.remove('film-in-view');
   document.body.classList.toggle('embedded',embedded);
-  app.innerHTML=`${header()}<main id="main" tabindex="-1">${content}</main>${footer()}${dock()}`;
+  app.innerHTML=`${header()}<main id="main" tabindex="-1">${content}</main>${footer()}${dock()}${floatingNavigation()}`;
   if (options.preserveScroll === undefined) window.scrollTo(0,0);
   setupEvents(options.sandbox);animate();
   if ('FGH'.includes(variant) && (match || path === '/')) {

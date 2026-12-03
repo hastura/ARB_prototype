@@ -153,23 +153,30 @@
 
 .client-feedback[data-variant="L"] .site-header { position: relative; }
 html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
-.floating-nav:not([hidden]) {
-  --floating-enter-y: 16px;
+.floating-nav {
+  --floating-edge: max(20px, env(safe-area-inset-bottom));
+  --floating-offset: calc(100% + var(--floating-edge) + 4px);
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: var(--floating-edge);
   z-index: 39;
   background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 32px;
   box-shadow: 0 6px 30px #2b292326;
 }
+/* Keep the nav mounted so it can transition both ways and restart mid-scroll. */
+.floating-nav[inert] { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .floating-nav:not([hidden]) { animation: floating-nav-in 360ms cubic-bezier(.22, 1, .36, 1) both; }
-}
-@keyframes floating-nav-in {
-  from { transform: translateY(var(--floating-enter-y)); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  .floating-nav {
+    transform: translateY(0);
+    opacity: 1;
+    transition: transform 480ms cubic-bezier(.28, .68, .24, 1), opacity 300ms ease-out, visibility 0s;
+  }
+  .floating-nav[inert] {
+    transform: translateY(var(--floating-offset));
+    transition: transform 300ms ease-in, opacity 220ms ease-in, visibility 0s 300ms;
+  }
 }
 .floating-nav-links { display: flex; gap: 3px; padding: 4px; }
 .floating-nav-links a {
@@ -183,9 +190,10 @@ html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
 .floating-nav-links a:is(:hover, [aria-current="page"]) { background: var(--forest); color: var(--raised); }
 .floating-nav-menu { display: none; }
 @media (max-width: 767px) {
-  .floating-nav:not([hidden]) {
-    --floating-enter-y: -14px;
-    top: max(12px, env(safe-area-inset-top));
+  .floating-nav {
+    --floating-edge: max(12px, env(safe-area-inset-top));
+    --floating-offset: calc(-100% - var(--floating-edge) - 4px);
+    top: var(--floating-edge);
     right: max(12px, env(safe-area-inset-right));
     bottom: auto;
   }

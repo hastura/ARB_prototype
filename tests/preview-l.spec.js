@@ -205,40 +205,54 @@ for (const [width, height] of [[1900, 1060], [390, 844]]) {
   });
 }
 
-test('L floating navigation slides into view on desktop and mobile', async ({ page }) => {
+test('L floating navigation slides in from offscreen on every entrance', async ({ page }) => {
+  const height = 844;
   for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width, height });
     await page.goto('/?embed=1#/home/L?lang=en');
     const floating = page.locator('[data-floating-nav]');
-    await expect(floating).toBeHidden();
-    await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
-    await expect(floating).toBeVisible();
-    const motion = await floating.evaluate(el => {
-      const entrance = el.getAnimations()[0];
-      if (!entrance) return null;
-      entrance.pause();
-      const samples = [0, 100, 360].map(time => {
-        entrance.currentTime = time;
-        const style = getComputedStyle(el);
-        return { y: new DOMMatrix(style.transform).m42, opacity: Number(style.opacity) };
+    for (let entrance = 0; entrance < 2; entrance++) {
+      await expect(floating).toBeHidden();
+      await expect(floating).toHaveAttribute('inert', '');
+      const rest = await floating.evaluate(el => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return { top, bottom };
       });
-      entrance.finish();
-      return samples;
-    });
-    expect(motion).not.toBeNull();
-    expect(Math.sign(motion[0].y)).toBe(width < 768 ? -1 : 1);
-    expect(Math.abs(motion[1].y)).toBeLessThan(Math.abs(motion[0].y));
-    expect(Math.abs(motion[1].y)).toBeGreaterThan(0);
-    expect(motion[1].opacity).toBeGreaterThan(0);
-    expect(motion[1].opacity).toBeLessThan(1);
-    expect(motion[2]).toEqual({ y: 0, opacity: 1 });
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(floating).toBeHidden();
+      expect(width < 768 ? rest.bottom : height - rest.top).toBeLessThanOrEqual(-3);
+
+      // Sample rendered frames during real scrolling rather than seeking the transition.
+      await floating.evaluate(el => {
+        window.floatingFrames = new Promise(resolve => {
+          const start = performance.now();
+          const samples = [];
+          function sample(time) {
+            const style = getComputedStyle(el);
+            if (!el.inert) samples.push({
+              y: new DOMMatrix(style.transform).m42,
+              opacity: Number(style.opacity),
+            });
+            if (time - start < 900) requestAnimationFrame(sample);
+            else resolve(samples);
+          }
+          requestAnimationFrame(sample);
+        });
+      });
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, 180);
+      const frames = await page.evaluate(() => window.floatingFrames);
+      const direction = width < 768 ? -1 : 1;
+      expect(frames.some(frame => frame.y * direction >= 30 && frame.opacity < .7)).toBe(true);
+      expect(frames.some(frame => frame.y * direction > 2 && frame.y * direction < 28 && frame.opacity > .5)).toBe(true);
+      expect(frames.at(-1)).toEqual({ y: 0, opacity: 1 });
+
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    }
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
   const floating = page.locator('[data-floating-nav]');
   await expect(floating).toBeVisible();
-  await expect(floating).toHaveCSS('animation-name', 'none');
+  await expect(floating).toHaveCSS('transition-duration', '0s');
+  await expect(floating).toHaveCSS('transform', 'none');
 });

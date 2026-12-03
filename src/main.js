@@ -68,7 +68,7 @@ function header() {
 }
 function floatingNavigation() {
   if (variant !== 'L') return '';
-  return `<nav class="floating-nav" data-floating-nav aria-label="${t('Navigasi ringkas')}" hidden>
+  return `<nav class="floating-nav" data-floating-nav aria-label="${t('Navigasi ringkas')}" inert>
     <div class="floating-nav-links"><a href="${href(homePath())}"${activeRoute === homePath() || activeRoute === '/' ? ' aria-current="page"' : ''}>${c('nav.home')}</a>${navLinks()}</div>
     <button type="button" class="floating-nav-menu" aria-label="${c('nav.open')}" aria-haspopup="dialog" data-floating-menu><span aria-hidden="true">☰</span></button>
   </nav>`;
@@ -78,12 +78,12 @@ function mountFloatingNavigation(signal) {
   if (!floating) return;
   const header = app.querySelector('.site-header');
   const observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting && entry.boundingClientRect.bottom <= 0) floating.hidden = false;
-    else if (!floating.contains(document.activeElement)) floating.hidden = true;
+    if (!entry.isIntersecting && entry.boundingClientRect.bottom <= 0) floating.inert = false;
+    else if (!floating.contains(document.activeElement)) floating.inert = true;
   });
   observer.observe(header);
   floating.addEventListener('focusout', event => {
-    if (!floating.contains(event.relatedTarget) && header.getBoundingClientRect().bottom > 0) floating.hidden = true;
+    if (!floating.contains(event.relatedTarget) && header.getBoundingClientRect().bottom > 0) floating.inert = true;
   }, { signal });
   floating.querySelector('[data-floating-menu]').addEventListener('click', menu, { signal });
   signal.addEventListener('abort', () => observer.disconnect(), { once: true });

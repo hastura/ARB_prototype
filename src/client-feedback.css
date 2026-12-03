@@ -154,6 +154,7 @@
 .client-feedback[data-variant="L"] .site-header { position: relative; }
 html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
 .floating-nav:not([hidden]) {
+  --floating-enter-y: 16px;
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
@@ -162,6 +163,13 @@ html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
   border: 1px solid var(--line);
   border-radius: 32px;
   box-shadow: 0 6px 30px #2b292326;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floating-nav:not([hidden]) { animation: floating-nav-in 360ms cubic-bezier(.22, 1, .36, 1) both; }
+}
+@keyframes floating-nav-in {
+  from { transform: translateY(var(--floating-enter-y)); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 .floating-nav-links { display: flex; gap: 3px; padding: 4px; }
 .floating-nav-links a {
@@ -176,6 +184,7 @@ html:has(body[data-variant="L"]) { scroll-padding-top: 0; }
 .floating-nav-menu { display: none; }
 @media (max-width: 767px) {
   .floating-nav:not([hidden]) {
+    --floating-enter-y: -14px;
     top: max(12px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
     bottom: auto;

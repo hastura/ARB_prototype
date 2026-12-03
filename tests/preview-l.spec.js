@@ -204,3 +204,41 @@ for (const [width, height] of [[1900, 1060], [390, 844]]) {
     }
   });
 }
+
+test('L floating navigation slides into view on desktop and mobile', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/?embed=1#/home/L?lang=en');
+    const floating = page.locator('[data-floating-nav]');
+    await expect(floating).toBeHidden();
+    await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
+    await expect(floating).toBeVisible();
+    const motion = await floating.evaluate(el => {
+      const entrance = el.getAnimations()[0];
+      if (!entrance) return null;
+      entrance.pause();
+      const samples = [0, 100, 360].map(time => {
+        entrance.currentTime = time;
+        const style = getComputedStyle(el);
+        return { y: new DOMMatrix(style.transform).m42, opacity: Number(style.opacity) };
+      });
+      entrance.finish();
+      return samples;
+    });
+    expect(motion).not.toBeNull();
+    expect(Math.sign(motion[0].y)).toBe(width < 768 ? -1 : 1);
+    expect(Math.abs(motion[1].y)).toBeLessThan(Math.abs(motion[0].y));
+    expect(Math.abs(motion[1].y)).toBeGreaterThan(0);
+    expect(motion[1].opacity).toBeGreaterThan(0);
+    expect(motion[1].opacity).toBeLessThan(1);
+    expect(motion[2]).toEqual({ y: 0, opacity: 1 });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(floating).toBeHidden();
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
+  const floating = page.locator('[data-floating-nav]');
+  await expect(floating).toBeVisible();
+  await expect(floating).toHaveCSS('animation-name', 'none');
+});
